@@ -173,16 +173,16 @@ class SettingsScreen extends StatelessWidget {
             ),
           ).animate(delay: 300.ms).slideY(begin: 0.2).fadeIn(),
 
-          const SizedBox(height: 40),
-          Center(
-            child: Text(
-              'Versi 1.0.0',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 12,
-                color: Theme.of(context).hintColor,
-              ),
-            ),
-          ),
+          // const SizedBox(height: 40),
+          // Center(
+          //   child: Text(
+          //     'Versi 1.0.0',
+          //     style: GoogleFonts.plusJakartaSans(
+          //       fontSize: 12,
+          //       color: Theme.of(context).hintColor,
+          //     ),
+          //   ),
+          // ),
         ],
       ),
     );

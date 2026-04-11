@@ -189,7 +189,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     const SizedBox(height: 18),
 
                                     Text(
-                                      'AbsenQu',
+                                      'PresensiKita',
                                       style: GoogleFonts.plusJakartaSans(
                                         fontSize: 30,
                                         fontWeight: FontWeight.w800,

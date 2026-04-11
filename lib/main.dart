@@ -68,7 +68,7 @@ class AbsensiApp extends StatelessWidget {
               AppTheme.themeColors['gradient_blue']!;
 
           return MaterialApp(
-            title: 'AbsenQu',
+            title: 'PresensiKita',
             debugShowCheckedModeBanner: false,
             themeMode: theme.themeMode,
             theme: AppTheme.getLightTheme(seedColor),
