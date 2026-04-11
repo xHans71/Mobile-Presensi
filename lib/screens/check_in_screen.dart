@@ -40,7 +40,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
   // Office location (example: Bandung)
   static const double _officeLatitude = -6.943451481052886;
   static const double _officeLongitude = 107.65947105148;
-  static const double _allowedRadius = 300; // meters
+  static const double _allowedRadius = 500; // meters
 
   bool get _isInRange {
     if (_currentPosition == null) return false;
@@ -58,7 +58,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
     super.initState();
     _startClock();
     _initLocation();
-    
+
     // Refresh status hari ini
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final auth = context.read<AuthProvider>();
@@ -144,9 +144,12 @@ class _CheckInScreenState extends State<CheckInScreen> {
     final security = await LocationService.checkSecurity(_currentPosition);
     if (!security['isSafe']) {
       String msg = 'Keamanan Terdeteksi!';
-      if (security['isMock']) msg = 'Fake GPS terdeteksi! Matikan aplikasi Mock Location.';
-      if (security['isRooted']) msg = 'HP Terdeteksi Root/Jailbreak. Absensi tidak diizinkan.';
-      if (!security['isRealDevice']) msg = 'Gunakan perangkat asli, bukan emulator.';
+      if (security['isMock'])
+        msg = 'Fake GPS terdeteksi! Matikan aplikasi Mock Location.';
+      if (security['isRooted'])
+        msg = 'HP Terdeteksi Root/Jailbreak. Absensi tidak diizinkan.';
+      if (!security['isRealDevice'])
+        msg = 'Gunakan perangkat asli, bukan emulator.';
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -239,20 +242,24 @@ class _CheckInScreenState extends State<CheckInScreen> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(title, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
+        title: Text(title,
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold)),
         content: Text(message, style: GoogleFonts.plusJakartaSans()),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text('Batal', style: GoogleFonts.plusJakartaSans(color: Colors.grey)),
+            child: Text('Batal',
+                style: GoogleFonts.plusJakartaSans(color: Colors.grey)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: isCheckIn ? AppTheme.primary : AppTheme.danger,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
             ),
-            child: Text('Ya, Lanjutkan', style: GoogleFonts.plusJakartaSans(color: Colors.white)),
+            child: Text('Ya, Lanjutkan',
+                style: GoogleFonts.plusJakartaSans(color: Colors.white)),
           ),
         ],
       ),
@@ -387,8 +394,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                             radius: _allowedRadius,
                             useRadiusInMeter: true,
                             color: AppTheme.success.withOpacity(0.15),
-                            borderColor:
-                                AppTheme.success.withOpacity(0.4),
+                            borderColor: AppTheme.success.withOpacity(0.4),
                             borderStrokeWidth: 2,
                           ),
                         ],
@@ -425,8 +431,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color:
-                                        AppTheme.primary.withOpacity(0.4),
+                                    color: AppTheme.primary.withOpacity(0.4),
                                     blurRadius: 8,
                                   ),
                                 ],
@@ -586,7 +591,9 @@ class _CheckInScreenState extends State<CheckInScreen> {
                         color: isDark ? AppTheme.darkCard : AppTheme.lightBg,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+                          color: isDark
+                              ? AppTheme.darkBorder
+                              : AppTheme.lightBorder,
                         ),
                       ),
                       child: SwitchListTile(
@@ -612,7 +619,8 @@ class _CheckInScreenState extends State<CheckInScreen> {
                             width: 80,
                             height: 80,
                             decoration: BoxDecoration(
-                              color: isDark ? AppTheme.darkCard : AppTheme.lightBg,
+                              color:
+                                  isDark ? AppTheme.darkCard : AppTheme.lightBg,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                   color: isDark
@@ -626,7 +634,9 @@ class _CheckInScreenState extends State<CheckInScreen> {
                             ),
                             child: _imageFile == null
                                 ? Icon(Icons.person_outline_rounded,
-                                    color: isDark ? Colors.white24 : Colors.black26)
+                                    color: isDark
+                                        ? Colors.white24
+                                        : Colors.black26)
                                 : null,
                           ),
                           const SizedBox(width: 16),
@@ -636,7 +646,8 @@ class _CheckInScreenState extends State<CheckInScreen> {
                               children: [
                                 Text('Foto Absensi',
                                     style: GoogleFonts.plusJakartaSans(
-                                        fontWeight: FontWeight.bold, fontSize: 14)),
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14)),
                                 Text('Ambil foto selfie untuk verifikasi.',
                                     style: GoogleFonts.plusJakartaSans(
                                         fontSize: 12,

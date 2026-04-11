@@ -81,13 +81,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _showBackgroundPicker() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => const _BackgroundPickerSheet(),
-    );
+  void _goToSettings() {
+    Navigator.pushNamed(context, '/settings');
   }
 
   @override
@@ -115,17 +110,17 @@ class _HomeScreenState extends State<HomeScreen> {
           SliverAppBar(
             expandedHeight: 200,
             pinned: true,
-            actions: [
-              IconButton(
-                onPressed: _showBackgroundPicker,
-                icon: const Icon(Icons.palette_outlined, color: Colors.white),
-              ),
-              const SizedBox(width: 8),
-            ],
+            // actions: [
+            //   IconButton(
+            //     onPressed: _goToSettings,
+            //     icon: const Icon(Icons.settings_rounded, color: Colors.white),
+            //   ),
+            //   const SizedBox(width: 8),
+            // ],
             flexibleSpace: FlexibleSpaceBar(
               background: Stack(
                 children: [
-                   HeaderBackground(
+                  HeaderBackground(
                     bgColorId: custom.bgColor,
                     bgPatternId: custom.bgPattern,
                   ),
@@ -271,231 +266,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _BackgroundPickerSheet extends StatelessWidget {
-  const _BackgroundPickerSheet();
-
-  @override
-  Widget build(BuildContext context) {
-    final custom = context.watch<HomeCustomProvider>();
-
-    final colorChoices = [
-      {'id': 'gradient_blue', 'label': 'Blue', 'color': const Color(0xFF2563EB)},
-      {'id': 'green', 'label': 'Green', 'color': const Color(0xFF10B981)},
-      {'id': 'purple', 'label': 'Purple', 'color': const Color(0xFF7C3AED)},
-      {'id': 'orange', 'label': 'Orange', 'color': const Color(0xFFF59E0B)},
-      {'id': 'red', 'label': 'Red', 'color': const Color(0xFFEF4444)},
-      {'id': 'teal', 'label': 'Teal', 'color': const Color(0xFF14B8A6)},
-      {'id': 'indigo', 'label': 'Indigo', 'color': const Color(0xFF6366F1)},
-      {'id': 'pink', 'label': 'Pink', 'color': const Color(0xFFEC4899)},
-    ];
-
-    final patterns = [
-      {'id': 'none', 'label': 'Polos', 'icon': Icons.block_flipped},
-      {'id': 'dots', 'label': 'Dots'},
-      {'id': 'waves', 'label': 'Waves'},
-      {'id': 'grid', 'label': 'Grid'},
-      {'id': 'diagonal', 'label': 'Diagonal'},
-      {'id': 'zigzag', 'label': 'ZigZag'},
-      {'id': 'bubbles', 'label': 'Bubbles'},
-    ];
-
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.7,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Kustomisasi Tema',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded),
-                visualDensity: VisualDensity.compact,
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Pilih Warna Tema (Global)',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).hintColor,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      mainAxisSpacing: 16,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 0.85,
-                    ),
-                    itemCount: colorChoices.length,
-                    itemBuilder: (context, index) {
-                      final item = colorChoices[index];
-                      final isSelected = custom.bgColor == item['id'];
-
-                      return GestureDetector(
-                        onTap: () => custom.setBgColor(item['id'] as String),
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 50,
-                              height: 50,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: item['color'] as Color,
-                                border: isSelected
-                                    ? Border.all(
-                                        color: Theme.of(context).colorScheme.primary,
-                                        width: 3)
-                                    : Border.all(
-                                        color: Colors.black.withOpacity(0.1)),
-                                boxShadow: isSelected ? [
-                                  BoxShadow(
-                                    color: (item['color'] as Color).withOpacity(0.3),
-                                    blurRadius: 10,
-                                    spreadRadius: 2
-                                  )
-                                ] : null,
-                              ),
-                              child: isSelected
-                                  ? const Icon(Icons.check,
-                                      color: Colors.white, size: 24)
-                                  : null,
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              item['label'] as String,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 11,
-                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    'Pilih Pola Header',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).hintColor,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 90,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: patterns.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 12),
-                      itemBuilder: (context, index) {
-                        final item = patterns[index];
-                        final isSelected = custom.bgPattern == item['id'];
-
-                        return GestureDetector(
-                          onTap: () => custom.setBgPattern(item['id'] as String),
-                          child: Column(
-                            children: [
-                              Container(
-                                width: 56,
-                                height: 56,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  color: const Color(0xFF1E293B),
-                                  border: isSelected
-                                      ? Border.all(
-                                          color: Theme.of(context).colorScheme.primary,
-                                          width: 2.5)
-                                      : Border.all(
-                                          color: Colors.black.withOpacity(0.1)),
-                                ),
-                                child: Stack(
-                                  children: [
-                                    if (item['id'] == 'none')
-                                      const Center(
-                                          child: Icon(Icons.block_flipped,
-                                              color: Colors.white24, size: 20))
-                                    else
-                                      _getPatternPreview(
-                                          custom.bgColor, item['id'] as String),
-                                    if (isSelected)
-                                      Align(
-                                        alignment: Alignment.topRight,
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(2),
-                                          child: Icon(Icons.check_circle,
-                                              color: Theme.of(context).colorScheme.primary,
-                                              size: 16),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                item['label'] as String,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 11,
-                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-      ),
-    );
-  }
-
-  Widget _getPatternPreview(String bgColorId, String patternId) {
-    return Positioned.fill(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: HeaderBackground(
-          bgColorId: bgColorId,
-          bgPatternId: patternId,
-        ),
-      ),
-    );
-  }
-}
-
 class _TodayCard extends StatelessWidget {
   final AttendanceModel? todayAttendance;
   final String durationText;
@@ -536,7 +306,7 @@ class _TodayCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.success.withOpacity(0.1),
+                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -544,7 +314,7 @@ class _TodayCard extends StatelessWidget {
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.success,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
               ),
@@ -561,7 +331,7 @@ class _TodayCard extends StatelessWidget {
                     ? DateFormat('HH:mm').format(todayAttendance!.checkIn)
                     : '--:--',
                 icon: Icons.login_rounded,
-                color: AppTheme.success,
+                color: Theme.of(context).colorScheme.primary,
               ),
               const SizedBox(width: 12),
               Container(
@@ -676,14 +446,14 @@ class _StatsRow extends StatelessWidget {
           child: _StatCard(
             label: 'Hadir',
             value: hadir,
-            color: AppTheme.success,
+            color: AppTheme.accent,
             icon: Icons.check_circle_outline_rounded,
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: _StatCard(
-            label: 'Telat',
+            label: 'Terlambat',
             value: telat,
             color: AppTheme.warning,
             icon: Icons.access_time_rounded,
@@ -771,16 +541,19 @@ class _StatusBadge extends StatelessWidget {
         label = 'Hadir';
         break;
       case 'terlambat':
-      case 'telat':
         color = AppTheme.warning;
-        label = 'Telat';
+        label = 'Terlambat';
+        break;
+      case 'telat':
+        color = Theme.of(context).colorScheme.secondary;
+        label = 'Terlambat';
         break;
       case 'izin':
         color = Theme.of(context).colorScheme.primary;
         label = 'Izin';
         break;
       case 'sakit':
-        color = AppTheme.danger;
+        color = Theme.of(context).colorScheme.error;
         label = 'Sakit';
         break;
       default:
@@ -880,6 +653,7 @@ class _AttendanceItem extends StatelessWidget {
       case 'hadir':
         return AppTheme.success;
       case 'terlambat':
+        return AppTheme.warning;
       case 'telat':
         return AppTheme.warning;
       case 'izin':

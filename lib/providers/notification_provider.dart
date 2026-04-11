@@ -51,6 +51,8 @@ class NotificationProvider extends ChangeNotifier {
     await prefs.setBool('checkInReminder', value);
     
     if (value) {
+      // Meminta izin penuh jika diaktifkan
+      await NotificationService.requestFullPermissions();
       await _rescheduleCheckIn();
       await NotificationService.showInstantNotification(
         id: 9991,
@@ -74,6 +76,8 @@ class NotificationProvider extends ChangeNotifier {
     await prefs.setBool('checkOutReminder', value);
     
     if (value) {
+      // Meminta izin penuh jika diaktifkan
+      await NotificationService.requestFullPermissions();
       await _rescheduleCheckOut();
       await NotificationService.showInstantNotification(
         id: 9992,

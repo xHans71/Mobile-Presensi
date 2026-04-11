@@ -14,7 +14,7 @@ class ApiConfig {
   static const String login = '$baseUrl/AuthMobile/login';
 
   static const String dashboardMenu = '$baseUrl/dashboard/Dashboard/info_data';
-  static const String absensiInput = '$apiUrl/absensi/AbsensiInput/';
+  static const String absensiInput = '$apiUrl/absensi/AbsensiInput/do_input';
   static const String absensiList = '$apiUrl/absensi/AbsensiList/list_data';
 
   // Headers default
@@ -36,4 +36,7 @@ class ApiConfig {
 
   static String absensiRiwayat(String nik, String compCode) =>
       '$baseUrl/absensi/AbsensiList/riwayat?nik=$nik&comp_code=$compCode';
+
+  static String personalInfo(String nik) =>
+      '$baseUrl/personal/personalinfo/data?id=$nik';
 }

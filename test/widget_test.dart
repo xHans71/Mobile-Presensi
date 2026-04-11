@@ -1,5 +1,5 @@
 // test/widget_test.dart
-// Basic smoke test untuk aplikasi AbsenKu.
+// Basic smoke test untuk aplikasi AbsenQu.xHans71.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

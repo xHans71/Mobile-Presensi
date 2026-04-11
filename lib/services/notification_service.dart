@@ -2,18 +2,16 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tz;
+import 'dart:io';
 
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
+  /// Inisialisasi plugin dasar tanpa blokir UI
   static Future<void> init() async {
     tz.initializeTimeZones();
-    // Set explicit timezone for local logic
     tz.setLocalLocation(tz.getLocation('Asia/Jakarta'));
-
-    // Request notification permission (Android 13+ / API 33+)
-    await Permission.notification.request();
 
     const AndroidInitializationSettings androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -21,13 +19,57 @@ class NotificationService {
     const InitializationSettings settings =
         InitializationSettings(android: androidSettings);
 
-    await _notificationsPlugin.initialize(settings);
+    await _notificationsPlugin.initialize(
+      settings,
+      onDidReceiveNotificationResponse: (details) {
+        // Handle notif ditekan jika perlu
+      },
+    );
 
-    // Request exact alarm permission (Android 12+ / API 31+)
-    final androidPlugin =
-        _notificationsPlugin.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
-    await androidPlugin?.requestExactAlarmsPermission();
+    // Buat channel notifikasi secara eksplisit
+    if (Platform.isAndroid) {
+      final androidPlugin =
+          _notificationsPlugin.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      
+      await androidPlugin?.createNotificationChannel(const AndroidNotificationChannel(
+        'attendance_channel',
+        'Attendance Reminder',
+        description: 'Channel untuk pengingat absensi harian',
+        importance: Importance.max,
+      ));
+    }
+  }
+
+  /// Meminta izin notifikasi dan alarm (Dipanggil saat dibutuhkan/di setting)
+  static Future<bool> requestFullPermissions() async {
+    // 1. Request Notification Permission (Android 13+)
+    final notifStatus = await Permission.notification.request();
+    
+    // 2. Request Exact Alarm Permission (Android 12+)
+    if (Platform.isAndroid) {
+      final androidPlugin =
+          _notificationsPlugin.resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      await androidPlugin?.requestExactAlarmsPermission();
+    }
+
+    return notifStatus.isGranted;
+  }
+
+  /// Cek pakah optimasi baterai diabaikan (untuk background task stabil)
+  static Future<bool> isBatteryOptimizationIgnored() async {
+    if (Platform.isAndroid) {
+      return await Permission.ignoreBatteryOptimizations.isGranted;
+    }
+    return true;
+  }
+
+  /// Buka pengaturan optimasi baterai agar user bisa menonaktifkannya
+  static Future<void> requestIgnoreBatteryOptimization() async {
+    if (Platform.isAndroid) {
+      await Permission.ignoreBatteryOptimizations.request();
+    }
   }
 
   static Future<void> showInstantNotification({
@@ -41,6 +83,7 @@ class NotificationService {
         'Attendance Info',
         importance: Importance.max,
         priority: Priority.high,
+        // Pastikan PendingIntent dikelola otomatis oleh plugin v17+
       ),
     );
 
@@ -54,25 +97,30 @@ class NotificationService {
     required int hour,
     required int minute,
   }) async {
-    await _notificationsPlugin.zonedSchedule(
-      id,
-      title,
-      body,
-      _nextInstanceOfTime(hour, minute),
-      const NotificationDetails(
-        android: AndroidNotificationDetails(
-          'attendance_channel',
-          'Attendance Reminder',
-          importance: Importance.max,
-          priority: Priority.high,
+    try {
+      await _notificationsPlugin.zonedSchedule(
+        id,
+        title,
+        body,
+        _nextInstanceOfTime(hour, minute),
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'attendance_channel',
+            'Attendance Reminder',
+            importance: Importance.max,
+            priority: Priority.high,
+          ),
         ),
-      ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents:
-          DateTimeComponents.time, // Agar berulang tiap hari
-    );
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+      );
+    } catch (e) {
+      // Jika gagal (biasanya karena Exact Alarm permission belum ada)
+      // Kita fallback ke inexact atau log
+      print("Schedule failed: $e");
+    }
   }
 
   static Future<void> cancelNotification(int id) async {

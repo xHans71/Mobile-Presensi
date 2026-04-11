@@ -66,272 +66,337 @@ class _LoginScreenState extends State<LoginScreen> {
     final isDark = context.watch<ThemeProvider>().isDarkMode;
     final isLoading = context.watch<AuthProvider>().isLoading;
     final size = MediaQuery.of(context).size;
+    final primary = Theme.of(context).colorScheme.primary;
+    final secondary = Theme.of(context).colorScheme.secondary;
+    final onPrimary = Theme.of(context).colorScheme.onPrimary;
 
     return Scaffold(
-      body: Stack(
-        children: [
-          // Background gradient
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: isDark
-                      ? [
-                          const Color(0xFF0A0F1E),
-                          const Color(0xFF0D1B3E),
-                          const Color(0xFF0A0F1E),
-                        ]
-                      : [
-                          const Color(0xFFEFF6FF),
-                          const Color(0xFFDBEAFE),
-                          const Color(0xFFF8FAFC),
-                        ],
+      // Extend body ke belakang status bar & nav bar
+      extendBodyBehindAppBar: true,
+      extendBody: true,
+      body: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: SizedBox(
+          width: size.width,
+          height: size.height, // full tinggi layar tanpa terpotong
+          child: Stack(
+            children: [
+              // ── Background fullscreen ──────────────────────────────
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: isDark
+                          ? [
+                              const Color(0xFF0A0F1E),
+                              const Color(0xFF0D1B3E),
+                              const Color(0xFF0A0F1E),
+                            ]
+                          : [
+                              primary.withOpacity(0.06),
+                              primary.withOpacity(0.12),
+                              Theme.of(context).colorScheme.surface,
+                            ],
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
 
-          // Decorative circles
-          Positioned(
-            top: -80,
-            right: -80,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.primary.withOpacity(0.1),
+              // ── Dekoratif lingkaran atas kanan ────────────────────
+              Positioned(
+                top: -100,
+                right: -80,
+                child: Container(
+                  width: 320,
+                  height: 320,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: primary.withOpacity(isDark ? 0.08 : 0.1),
+                  ),
+                ),
               ),
-            ),
-          ),
-          Positioned(
-            bottom: -100,
-            left: -60,
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.accent.withOpacity(0.08),
-              ),
-            ),
-          ),
 
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 28),
-              child: SizedBox(
-                height: size.height - MediaQuery.of(context).padding.top - 20,
+              // ── Dekoratif lingkaran bawah kiri ────────────────────
+              Positioned(
+                bottom: -120,
+                left: -70,
+                child: Container(
+                  width: 280,
+                  height: 280,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: secondary.withOpacity(isDark ? 0.06 : 0.08),
+                  ),
+                ),
+              ),
+
+              // ── Dekoratif lingkaran kecil tambahan ────────────────
+              Positioned(
+                top: size.height * 0.35,
+                right: -40,
+                child: Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: secondary.withOpacity(0.05),
+                  ),
+                ),
+              ),
+
+              // ── Konten utama ───────────────────────────────────────
+              SafeArea(
+                // bottom: false agar info box tidak terpotong navbar
+                bottom: false,
                 child: Form(
                   key: _formKey,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 60),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          physics: const ClampingScrollPhysics(),
+                          padding: const EdgeInsets.symmetric(horizontal: 28),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(height: size.height * 0.08),
 
-                      // Logo & Title
-                      Center(
-                        child: Column(
-                          children: [
-                            Container(
-                              width: 80,
-                              height: 80,
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [AppTheme.primary, AppTheme.accent],
+                              // ── Logo & Judul ─────────────────────
+                              Center(
+                                child: Column(
+                                  children: [
+                                    // Logo: transparan, hanya gambar
+                                    SizedBox(
+                                      width: 90,
+                                      height: 90,
+                                      child: Image.asset(
+                                        'assets/icon/ico_absenqu.png',
+                                        fit: BoxFit.contain,
+                                        // Jika gambar punya background putih,
+                                        // gunakan BlendMode untuk transparan:
+                                        // color: Colors.transparent,
+                                      ),
+                                    )
+                                        .animate()
+                                        .scale(
+                                          duration: 600.ms,
+                                          curve: Curves.elasticOut,
+                                        )
+                                        .fadeIn(),
+
+                                    const SizedBox(height: 18),
+
+                                    Text(
+                                      'AbsenQu',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 30,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.5,
+                                        color: isDark
+                                            ? AppTheme.darkText
+                                            : AppTheme.lightText,
+                                      ),
+                                    )
+                                        .animate(delay: 200.ms)
+                                        .slideY(begin: 0.3)
+                                        .fadeIn(),
+
+                                    const SizedBox(height: 6),
+
+                                    Text(
+                                      'Sistem Absensi Digital',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 13,
+                                        color: isDark
+                                            ? AppTheme.darkTextSecondary
+                                            : AppTheme.lightTextSecondary,
+                                      ),
+                                    )
+                                        .animate(delay: 300.ms)
+                                        .slideY(begin: 0.3)
+                                        .fadeIn(),
+                                  ],
                                 ),
-                                borderRadius: BorderRadius.circular(24),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppTheme.primary.withOpacity(0.4),
-                                    blurRadius: 24,
-                                    offset: const Offset(0, 8),
-                                  ),
+                              ),
+
+                              SizedBox(height: size.height * 0.07),
+
+                              // ── Label Form ───────────────────────
+                              Text(
+                                'Masuk',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  color: isDark
+                                      ? AppTheme.darkText
+                                      : AppTheme.lightText,
+                                ),
+                              )
+                                  .animate(delay: 400.ms)
+                                  .slideX(begin: -0.2)
+                                  .fadeIn(),
+
+                              const SizedBox(height: 4),
+
+                              Text(
+                                'Masukkan nomor HP yang terdaftar',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  color: isDark
+                                      ? AppTheme.darkTextSecondary
+                                      : AppTheme.lightTextSecondary,
+                                ),
+                              )
+                                  .animate(delay: 450.ms)
+                                  .slideX(begin: -0.2)
+                                  .fadeIn(),
+
+                              const SizedBox(height: 24),
+
+                              // ── Input No HP ──────────────────────
+                              TextFormField(
+                                controller: _noHpCtrl,
+                                keyboardType: TextInputType.phone,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
                                 ],
-                              ),
-                              child: const Icon(
-                                Icons.fingerprint_rounded,
-                                color: Colors.white,
-                                size: 44,
-                              ),
-                            )
-                                .animate()
-                                .scale(
-                                    duration: 600.ms, curve: Curves.elasticOut)
-                                .fadeIn(),
-                            const SizedBox(height: 20),
-                            Text(
-                              'AbsenKu',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 32,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1,
-                                color: isDark
-                                    ? AppTheme.darkText
-                                    : AppTheme.lightText,
-                              ),
-                            )
-                                .animate(delay: 200.ms)
-                                .slideY(begin: 0.3)
-                                .fadeIn(),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Sistem Absensi Digital',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 14,
-                                color: isDark
-                                    ? AppTheme.darkTextSecondary
-                                    : AppTheme.lightTextSecondary,
-                              ),
-                            )
-                                .animate(delay: 300.ms)
-                                .slideY(begin: 0.3)
-                                .fadeIn(),
-                          ],
+                                style: GoogleFonts.plusJakartaSans(
+                                  color: isDark
+                                      ? AppTheme.darkText
+                                      : AppTheme.lightText,
+                                  fontSize: 16,
+                                  letterSpacing: 1,
+                                ),
+                                decoration: InputDecoration(
+                                  labelText: 'Nomor HP',
+                                  hintText: '08xxxxxxxxxx',
+                                  prefixIcon: Icon(
+                                    Icons.phone_android_rounded,
+                                    color: primary,
+                                  ),
+                                  labelStyle: GoogleFonts.plusJakartaSans(
+                                    color: isDark
+                                        ? AppTheme.darkTextSecondary
+                                        : AppTheme.lightTextSecondary,
+                                  ),
+                                ),
+                                validator: (v) {
+                                  if (v == null || v.isEmpty) {
+                                    return 'Nomor HP wajib diisi';
+                                  }
+                                  if (v.length < 10 || v.length > 13) {
+                                    return 'Nomor HP tidak valid (10-13 digit)';
+                                  }
+                                  if (!v.startsWith('08') &&
+                                      !v.startsWith('628')) {
+                                    return 'Nomor HP harus diawali 08 atau 628';
+                                  }
+                                  return null;
+                                },
+                              )
+                                  .animate(delay: 500.ms)
+                                  .slideY(begin: 0.2)
+                                  .fadeIn(),
+
+                              const SizedBox(height: 24),
+
+                              // ── Tombol Masuk ─────────────────────
+                              SizedBox(
+                                width: double.infinity,
+                                height: 52,
+                                child: ElevatedButton(
+                                  onPressed: isLoading ? null : _login,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppTheme.primary,
+                                    disabledBackgroundColor:
+                                        AppTheme.primary.withOpacity(0.6),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    elevation: 0,
+                                  ),
+                                  child: isLoading
+                                      ? SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            color: onPrimary,
+                                            strokeWidth: 2.5,
+                                          ),
+                                        )
+                                      : Text(
+                                          'Masuk',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                            color: onPrimary,
+                                          ),
+                                        ),
+                                ),
+                              )
+                                  .animate(delay: 600.ms)
+                                  .slideY(begin: 0.3)
+                                  .fadeIn(),
+
+                              // Ruang bawah sebelum info box
+                              SizedBox(height: size.height * 0.06),
+                            ],
+                          ),
                         ),
                       ),
 
-                      const SizedBox(height: 52),
-
-                      Text(
-                        'Masuk',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color:
-                              isDark ? AppTheme.darkText : AppTheme.lightText,
+                      // ── Info box: selalu di bawah, tidak terpotong ──
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          28,
+                          12,
+                          28,
+                          // Tambah padding bawah untuk menghindari navbar
+                          MediaQuery.of(context).padding.bottom + 20,
                         ),
-                      ).animate(delay: 400.ms).slideX(begin: -0.2).fadeIn(),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Masukkan nomor HP yang terdaftar',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          color: isDark
-                              ? AppTheme.darkTextSecondary
-                              : AppTheme.lightTextSecondary,
-                        ),
-                      ).animate(delay: 450.ms).slideX(begin: -0.2).fadeIn(),
-
-                      const SizedBox(height: 28),
-
-                      // No HP field
-                      TextFormField(
-                        controller: _noHpCtrl,
-                        keyboardType: TextInputType.phone,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        style: GoogleFonts.plusJakartaSans(
-                          color:
-                              isDark ? AppTheme.darkText : AppTheme.lightText,
-                          fontSize: 16,
-                          letterSpacing: 1,
-                        ),
-                        decoration: InputDecoration(
-                          labelText: 'Nomor HP',
-                          hintText: '08xxxxxxxxxx',
-                          prefixIcon: const Icon(
-                            Icons.phone_android_rounded,
-                            color: AppTheme.primary,
-                          ),
-                          labelStyle: GoogleFonts.plusJakartaSans(
-                            color: isDark
-                                ? AppTheme.darkTextSecondary
-                                : AppTheme.lightTextSecondary,
-                          ),
-                        ),
-                        validator: (v) {
-                          if (v == null || v.isEmpty) {
-                            return 'Nomor HP wajib diisi';
-                          }
-                          if (v.length < 10 || v.length > 13) {
-                            return 'Nomor HP tidak valid (10-13 digit)';
-                          }
-                          if (!v.startsWith('08') && !v.startsWith('628')) {
-                            return 'Nomor HP harus diawali 08 atau 628';
-                          }
-                          return null;
-                        },
-                      ).animate(delay: 500.ms).slideY(begin: 0.2).fadeIn(),
-
-                      const SizedBox(height: 28),
-
-                      // Login button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 52,
-                        child: ElevatedButton(
-                          onPressed: isLoading ? null : _login,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            elevation: 0,
-                          ),
-                          child: isLoading
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2.5,
-                                  ),
-                                )
-                              : Text(
-                                  'Masuk',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                        ),
-                      ).animate(delay: 600.ms).slideY(begin: 0.3).fadeIn(),
-
-                      const Spacer(),
-
-                      // Info box
-                      Center(
                         child: Container(
+                          width: double.infinity,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 12),
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                           decoration: BoxDecoration(
-                            color: AppTheme.primary.withOpacity(0.08),
+                            color: primary.withOpacity(0.08),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                                color: AppTheme.primary.withOpacity(0.2)),
+                              color: primary.withOpacity(0.2),
+                            ),
                           ),
                           child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.info_outline_rounded,
-                                  size: 16, color: AppTheme.primary),
+                              Icon(
+                                Icons.info_outline_rounded,
+                                size: 16,
+                                color: primary,
+                              ),
                               const SizedBox(width: 8),
                               Text(
                                 'Login menggunakan nomor HP terdaftar',
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 12,
-                                  color: AppTheme.primary,
+                                  color: primary,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ).animate(delay: 700.ms).fadeIn(),
-
-                      const SizedBox(height: 24),
+                        ).animate(delay: 700.ms).fadeIn(),
+                      ),
                     ],
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

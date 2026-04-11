@@ -10,8 +10,10 @@ import 'providers/notification_provider.dart';
 import 'providers/attendance_provider.dart';
 import 'providers/attendance_history_provider.dart';
 import 'providers/home_custom_provider.dart';
+import 'providers/profile_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_screen.dart';
+import 'screens/settings_screen.dart';
 import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 
@@ -58,6 +60,7 @@ class AbsensiApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AttendanceHistoryProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => HomeCustomProvider()),
+        ChangeNotifierProvider(create: (_) => ProfileProvider()),
       ],
       child: Consumer3<ThemeProvider, AuthProvider, HomeCustomProvider>(
         builder: (context, theme, auth, custom, _) {
@@ -65,7 +68,7 @@ class AbsensiApp extends StatelessWidget {
               AppTheme.themeColors['gradient_blue']!;
 
           return MaterialApp(
-            title: 'AbsenKu',
+            title: 'AbsenQu',
             debugShowCheckedModeBanner: false,
             themeMode: theme.themeMode,
             theme: AppTheme.getLightTheme(seedColor),
@@ -74,6 +77,7 @@ class AbsensiApp extends StatelessWidget {
             routes: {
               '/login': (_) => const LoginScreen(),
               '/home': (_) => const MainScreen(),
+              '/settings': (_) => const SettingsScreen(),
             },
           );
         },

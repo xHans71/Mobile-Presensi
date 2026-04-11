@@ -83,8 +83,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                 : DateFormat('yyyy').format(DateTime.now()),
             startDate: (dt != null && dt.startDate.isNotEmpty)
                 ? dt.startDate
-                : DateFormat('dd-MM-yyyy')
-                    .format(DateTime(DateTime.now().year, DateTime.now().month, 1)),
+                : DateFormat('dd-MM-yyyy').format(
+                    DateTime(DateTime.now().year, DateTime.now().month, 1)),
             endDate: (dt != null && dt.endDate.isNotEmpty)
                 ? dt.endDate
                 : DateFormat('dd-MM-yyyy').format(DateTime.now()),
@@ -153,15 +153,21 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppTheme.primary, AppTheme.accent],
+                      gradient: LinearGradient(
+                        colors: [
+                          Theme.of(context).colorScheme.primary,
+                          AppTheme.accent
+                        ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: AppTheme.primary.withOpacity(0.4),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .primary
+                              .withOpacity(0.4),
                           blurRadius: 16,
                           offset: const Offset(0, 4),
                         ),
@@ -230,7 +236,7 @@ class _NavItem extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? AppTheme.primary.withOpacity(0.12)
+                    ? Theme.of(context).colorScheme.primary.withOpacity(0.12)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
               ),
@@ -238,7 +244,7 @@ class _NavItem extends StatelessWidget {
                 icon,
                 size: 22,
                 color: isSelected
-                    ? AppTheme.primary
+                    ? Theme.of(context).colorScheme.primary
                     : (isDark
                         ? AppTheme.darkTextSecondary
                         : AppTheme.lightTextSecondary),

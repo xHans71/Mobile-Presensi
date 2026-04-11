@@ -49,9 +49,18 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/ic_launcher.png"
+  adaptive_icon_background: "#e6f0fa" # Warna gelap sesuai tema aplikasi lu
+  adaptive_icon_foreground: "assets/icon/ic_launcher_foreground.png"
 
 flutter:
   uses-material-design: true
   assets:
     - assets/images/
     - assets/animations/
+    - assets/icon/

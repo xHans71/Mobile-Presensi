@@ -14,14 +14,12 @@ class AppTheme {
     'pink': Color(0xFFEC4899),
   };
 
-  // 2. Static Color Constants (Legacy support for static references)
-  static const Color primary = Color(0xFF2563EB);
-  static const Color primaryLight = Color(0xFF3B82F6);
-  static const Color primaryDark = Color(0xFF1D4ED8);
-  static const Color accent = Color(0xFF06B6D4);
+  // 2. Base semantic colors (can be used as fallback or seeds)
   static const Color success = Color(0xFF10B981);
   static const Color warning = Color(0xFFF59E0B);
   static const Color danger = Color(0xFFEF4444);
+  static const Color primary = Color(0xFF2563EB); // gradient_blue
+  static const Color accent = Color(0xFF10B981); // green
 
   // Light Theme Base Colors
   static const Color lightBg = Color(0xFFF8FAFC);
@@ -41,14 +39,16 @@ class AppTheme {
 
   // 3. Dynamic Theme Methods
   static ThemeData getLightTheme(Color seedColor) {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: Brightness.light,
+      surface: lightSurface,
+    );
+
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: seedColor,
-        brightness: Brightness.light,
-        surface: lightSurface,
-      ),
+      colorScheme: colorScheme,
       scaffoldBackgroundColor: lightBg,
       textTheme: _getTextTheme(Brightness.light),
       appBarTheme: AppBarTheme(
@@ -70,14 +70,14 @@ class AppTheme {
           side: const BorderSide(color: lightBorder, width: 1),
         ),
       ),
-      elevatedButtonTheme: _getButtonTheme(seedColor),
+      elevatedButtonTheme: _getButtonTheme(colorScheme),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: seedColor,
-        foregroundColor: Colors.white,
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: lightSurface,
-        selectedItemColor: seedColor,
+        selectedItemColor: colorScheme.primary,
         unselectedItemColor: lightTextSecondary,
         elevation: 0,
         type: BottomNavigationBarType.fixed,
@@ -86,14 +86,16 @@ class AppTheme {
   }
 
   static ThemeData getDarkTheme(Color seedColor) {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: Brightness.dark,
+      surface: darkSurface,
+    );
+
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: seedColor,
-        brightness: Brightness.dark,
-        surface: darkSurface,
-      ),
+      colorScheme: colorScheme,
       scaffoldBackgroundColor: darkBg,
       textTheme: _getTextTheme(Brightness.dark),
       appBarTheme: AppBarTheme(
@@ -115,14 +117,14 @@ class AppTheme {
           side: const BorderSide(color: darkBorder, width: 1),
         ),
       ),
-      elevatedButtonTheme: _getButtonTheme(seedColor),
+      elevatedButtonTheme: _getButtonTheme(colorScheme),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: seedColor,
-        foregroundColor: Colors.white,
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: darkSurface,
-        selectedItemColor: seedColor,
+        selectedItemColor: colorScheme.primary,
         unselectedItemColor: darkTextSecondary,
         elevation: 0,
         type: BottomNavigationBarType.fixed,
@@ -133,32 +135,37 @@ class AppTheme {
   // Helper Methods
   static TextTheme _getTextTheme(Brightness brightness) {
     final color = brightness == Brightness.light ? lightText : darkText;
-    final secondary = brightness == Brightness.light ? lightTextSecondary : darkTextSecondary;
-    
+    final secondary =
+        brightness == Brightness.light ? lightTextSecondary : darkTextSecondary;
+
     return GoogleFonts.plusJakartaSansTextTheme().copyWith(
-      displayLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, color: color),
-      headlineMedium: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, color: color),
-      titleLarge: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, color: color),
+      displayLarge: GoogleFonts.plusJakartaSans(
+          fontWeight: FontWeight.w800, color: color),
+      headlineMedium: GoogleFonts.plusJakartaSans(
+          fontWeight: FontWeight.w700, color: color),
+      titleLarge: GoogleFonts.plusJakartaSans(
+          fontWeight: FontWeight.w600, color: color),
       bodyLarge: GoogleFonts.plusJakartaSans(color: color),
       bodyMedium: GoogleFonts.plusJakartaSans(color: secondary),
     );
   }
 
-  static ElevatedButtonThemeData _getButtonTheme(Color color) {
+  static ElevatedButtonThemeData _getButtonTheme(ColorScheme colorScheme) {
     return ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: color,
-        foregroundColor: Colors.white,
+        backgroundColor: colorScheme.primary,
+        foregroundColor: colorScheme.onPrimary,
         elevation: 0,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        textStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600, fontSize: 15),
+        textStyle: GoogleFonts.plusJakartaSans(
+            fontWeight: FontWeight.w600, fontSize: 15),
       ),
     );
   }
 
-  // 4. Default theme instances (Legacy support)
-  // These use the get methods defined above, so order matters or use lazy init in getter
-  static ThemeData get lightTheme => getLightTheme(themeColors['gradient_blue']!);
+  // 4. Default theme instances (Fallback)
+  static ThemeData get lightTheme =>
+      getLightTheme(themeColors['gradient_blue']!);
   static ThemeData get darkTheme => getDarkTheme(themeColors['gradient_blue']!);
 }

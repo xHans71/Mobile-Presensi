@@ -24,7 +24,7 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
   DateTime _endDate = DateTime.now();
   String _selectedFilter = 'Semua';
 
-  final List<String> _filters = ['Semua', 'Hadir', 'Telat'];
+  final List<String> _filters = ['Semua', 'Hadir', 'Terlambat'];
 
   @override
   void initState() {
@@ -188,14 +188,14 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
                           ),
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? AppTheme.primary
+                                ? Theme.of(context).colorScheme.primary
                                 : (isDark
                                     ? AppTheme.darkCard
                                     : AppTheme.lightBg),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
                               color: isSelected
-                                  ? AppTheme.primary
+                                  ? Theme.of(context).colorScheme.primary
                                   : (isDark
                                       ? AppTheme.darkBorder
                                       : AppTheme.lightBorder),
@@ -206,10 +206,10 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 13,
                               fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
                               color: isSelected
-                                  ? Colors.white
+                                  ? Theme.of(context).colorScheme.onPrimary
                                   : (isDark
                                       ? AppTheme.darkTextSecondary
                                       : AppTheme.lightTextSecondary),
@@ -402,7 +402,7 @@ class _AttendanceCard extends StatelessWidget {
       case 'hadir':
         return 'Hadir';
       case 'telat' || 'terlambat':
-        return 'Telat';
+        return 'Terlambat';
       case 'izin':
         return 'Izin';
       case 'sakit':
