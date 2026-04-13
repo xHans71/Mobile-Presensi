@@ -278,8 +278,16 @@ class _CheckInScreenState extends State<CheckInScreen> {
   }
 
   Future<void> _takePhoto() async {
+    final statusBefore = await Permission.camera.status;
+    print("BEFORE: $statusBefore");
+
+    final status = await Permission.camera.request();
+    print("AFTER: $status");
+
+    
     // Request permission kamera dulu sebelum buka kamera
     final permissionStatus = await Permission.camera.request();
+    print("AFTER: permissionStatus.isDenied=${permissionStatus.isDenied}, permissionStatus.isPermanentlyDenied=${permissionStatus.isPermanentlyDenied}");
 
     if (permissionStatus.isDenied || permissionStatus.isPermanentlyDenied) {
       if (mounted) {
