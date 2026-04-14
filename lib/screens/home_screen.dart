@@ -123,6 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   HeaderBackground(
                     bgColorId: custom.bgColor,
                     bgPatternId: custom.bgPattern,
+                    imagePath: custom.homeImagePath,
                   ),
                   SafeArea(
                     child: Padding(

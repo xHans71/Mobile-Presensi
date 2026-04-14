@@ -1,4 +1,5 @@
 // lib/screens/settings_screen.dart
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -55,6 +56,7 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         children: [
+          // ─── SECTION: Tampilan & Tema ────────────────────────────────────
           _buildSectionHeader(
               context, 'Tampilan & Tema', Icons.palette_outlined),
           const SizedBox(height: 12),
@@ -94,37 +96,142 @@ class SettingsScreen extends StatelessWidget {
               ),
               _buildPatternPicker(context, patterns, custom),
             ],
-          ),
+          ).animate().slideY(begin: 0.1).fadeIn(),
 
           const SizedBox(height: 32),
+
+          // ─── SECTION: Background Gambar ──────────────────────────────────
+          _buildSectionHeader(
+              context, 'Background Gambar', Icons.wallpaper_rounded),
+          const SizedBox(height: 12),
+          _buildSettingsCard(
+            context,
+            children: [
+              // Background Home
+              _buildImagePickerTile(
+                context: context,
+                icon: Icons.home_rounded,
+                label: 'Background Halaman Home',
+                subtitle: custom.homeImagePath != null
+                    ? 'Gambar kustom aktif'
+                    : 'Gunakan gambar dari galeri',
+                imagePath: custom.homeImagePath,
+                onPick: () async {
+                  final ok = await custom.pickHomeImage();
+                  if (!ok && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Gagal memilih gambar',
+                            style: GoogleFonts.plusJakartaSans()),
+                        backgroundColor: AppTheme.danger,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                },
+                onClear: custom.homeImagePath != null
+                    ? () => custom.clearHomeImage()
+                    : null,
+              ),
+              const Divider(height: 1, indent: 55),
+              // Background Profil
+              _buildImagePickerTile(
+                context: context,
+                icon: Icons.person_rounded,
+                label: 'Background Halaman Profil',
+                subtitle: custom.profileImagePath != null
+                    ? 'Gambar kustom aktif'
+                    : 'Gunakan gambar dari galeri',
+                imagePath: custom.profileImagePath,
+                onPick: () async {
+                  final ok = await custom.pickProfileImage();
+                  if (!ok && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Gagal memilih gambar',
+                            style: GoogleFonts.plusJakartaSans()),
+                        backgroundColor: AppTheme.danger,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                },
+                onClear: custom.profileImagePath != null
+                    ? () => custom.clearProfileImage()
+                    : null,
+              ),
+            ],
+          ).animate(delay: 100.ms).slideY(begin: 0.1).fadeIn(),
+
+          const SizedBox(height: 32),
+
+          // ─── SECTION: Notifikasi & Sistem ────────────────────────────────
           _buildSectionHeader(context, 'Notifikasi & Sistem',
               Icons.notifications_active_outlined),
           const SizedBox(height: 12),
           _buildSettingsCard(
             context,
             children: [
+              // Check-in reminder + time picker
               ListTile(
                 leading:
                     const Icon(Icons.login_rounded, color: AppTheme.success),
                 title: Text('Pengingat Check-in',
                     style: GoogleFonts.plusJakartaSans(
                         fontWeight: FontWeight.w600)),
-                subtitle: Text('Pukul 08:00 WIB',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                subtitle: GestureDetector(
+                  onTap: notif.checkInReminder
+                      ? () => _pickTime(
+                            context: context,
+                            initialHour: notif.checkInHour,
+                            initialMinute: notif.checkInMinute,
+                            onTimePicked: (h, m) =>
+                                notif.setCheckInTime(h, m),
+                          )
+                      : null,
+                  child: Text(
+                    'Pukul ${notif.checkInTimeLabel} — Ketuk untuk ubah',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: notif.checkInReminder
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).hintColor,
+                    ),
+                  ),
+                ),
                 trailing: Switch(
                   value: notif.checkInReminder,
                   onChanged: (val) => notif.toggleCheckIn(val),
                 ),
               ),
               const Divider(height: 1, indent: 55),
+              // Check-out reminder + time picker
               ListTile(
                 leading:
                     const Icon(Icons.logout_rounded, color: AppTheme.danger),
                 title: Text('Pengingat Check-out',
                     style: GoogleFonts.plusJakartaSans(
                         fontWeight: FontWeight.w600)),
-                subtitle: Text('Pukul 17:00 WIB',
-                    style: GoogleFonts.plusJakartaSans(fontSize: 12)),
+                subtitle: GestureDetector(
+                  onTap: notif.checkOutReminder
+                      ? () => _pickTime(
+                            context: context,
+                            initialHour: notif.checkOutHour,
+                            initialMinute: notif.checkOutMinute,
+                            onTimePicked: (h, m) =>
+                                notif.setCheckOutTime(h, m),
+                          )
+                      : null,
+                  child: Text(
+                    'Pukul ${notif.checkOutTimeLabel} — Ketuk untuk ubah',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: notif.checkOutReminder
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).hintColor,
+                    ),
+                  ),
+                ),
                 trailing: Switch(
                   value: notif.checkOutReminder,
                   onChanged: (val) => notif.toggleCheckOut(val),
@@ -137,18 +244,18 @@ class SettingsScreen extends StatelessWidget {
                 title: Text('Abaikan Optimasi Baterai',
                     style: GoogleFonts.plusJakartaSans(
                         fontWeight: FontWeight.w600)),
-                subtitle: Text('Agar notifikasi lebih stabil',
+                subtitle: Text('Agar notifikasi lebih stabil di background',
                     style: GoogleFonts.plusJakartaSans(fontSize: 12)),
                 trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                 onTap: () =>
                     NotificationService.requestIgnoreBatteryOptimization(),
               ),
             ],
-          ),
+          ).animate(delay: 200.ms).slideY(begin: 0.1).fadeIn(),
 
           const SizedBox(height: 32),
 
-          // Logout button
+          // ─── Logout Button ────────────────────────────────────────────────
           SizedBox(
             width: double.infinity,
             height: 52,
@@ -172,21 +279,99 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ).animate(delay: 300.ms).slideY(begin: 0.2).fadeIn(),
-
-          // const SizedBox(height: 40),
-          // Center(
-          //   child: Text(
-          //     'Versi 1.0.0',
-          //     style: GoogleFonts.plusJakartaSans(
-          //       fontSize: 12,
-          //       color: Theme.of(context).hintColor,
-          //     ),
-          //   ),
-          // ),
         ],
       ),
     );
   }
+
+  // ─── TimePicker helper ───────────────────────────────────────────────────
+
+  Future<void> _pickTime({
+    required BuildContext context,
+    required int initialHour,
+    required int initialMinute,
+    required void Function(int hour, int minute) onTimePicked,
+  }) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: initialHour, minute: initialMinute),
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      onTimePicked(picked.hour, picked.minute);
+    }
+  }
+
+  // ─── Image Picker Tile ───────────────────────────────────────────────────
+
+  Widget _buildImagePickerTile({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required String subtitle,
+    required String? imagePath,
+    required VoidCallback onPick,
+    VoidCallback? onClear,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ListTile(
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      leading: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: imagePath != null && File(imagePath).existsSync()
+            ? Image.file(File(imagePath),
+                width: 44, height: 44, fit: BoxFit.cover)
+            : Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primary
+                      .withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon,
+                    color: Theme.of(context).colorScheme.primary, size: 22),
+              ),
+      ),
+      title: Text(label,
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600)),
+      subtitle: Text(subtitle,
+          style: GoogleFonts.plusJakartaSans(
+              fontSize: 12,
+              color: imagePath != null
+                  ? AppTheme.success
+                  : Theme.of(context).hintColor)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (onClear != null)
+            IconButton(
+              icon: Icon(Icons.delete_outline_rounded,
+                  color: AppTheme.danger, size: 20),
+              tooltip: 'Hapus gambar',
+              onPressed: onClear,
+            ),
+          IconButton(
+            icon: Icon(Icons.image_search_rounded,
+                color: Theme.of(context).colorScheme.primary, size: 22),
+            tooltip: 'Pilih dari galeri',
+            onPressed: onPick,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Section Header ──────────────────────────────────────────────────────
 
   Widget _buildSectionHeader(
       BuildContext context, String title, IconData icon) {

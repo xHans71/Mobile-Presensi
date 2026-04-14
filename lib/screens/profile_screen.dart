@@ -68,6 +68,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   HeaderBackground(
                     bgColorId: custom.bgColor,
                     bgPatternId: custom.bgPattern,
+                    imagePath: custom.profileImagePath,
                   ),
                   // Gradient Overlay for readability
                   Container(

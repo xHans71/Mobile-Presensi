@@ -23,7 +23,9 @@ export 'providers/theme_provider.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('id_ID');
-  await NotificationService.init(); // Init notifikasi saat app start
+  await NotificationService.init(); // Init plugin & channel notifikasi
+  await NotificationService
+      .initWorkManager(); // Init WorkManager rescue scheduler
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const AbsensiApp());
 }
@@ -68,7 +70,7 @@ class AbsensiApp extends StatelessWidget {
               AppTheme.themeColors['gradient_blue']!;
 
           return MaterialApp(
-            title: 'PresensiKita',
+            title: 'AbsenQu',
             debugShowCheckedModeBanner: false,
             themeMode: theme.themeMode,
             theme: AppTheme.getLightTheme(seedColor),

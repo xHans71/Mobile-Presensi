@@ -1,7 +1,7 @@
 name: attendance_app
 description: Aplikasi Absensi Modern dengan Flutter
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+3
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -29,6 +29,10 @@ dependencies:
   http: ^1.2.0
   shared_preferences: ^2.2.3
   safe_device: ^1.1.2
+  path_provider: ^2.1.3
+
+  # Background Tasks
+  workmanager: ^0.9.0
 
   # UI
   cupertino_icons: ^1.0.6

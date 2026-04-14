@@ -37,10 +37,22 @@ class _CheckInScreenState extends State<CheckInScreen> {
   final MapController _mapController = MapController();
   final ImagePicker _picker = ImagePicker();
 
-  // Office location (example: Bandung)
-  static const double _officeLatitude = -6.943451481052886;
-  static const double _officeLongitude = 107.65947105148;
-  static const double _allowedRadius = 500; // meters
+  // Ambil koordinat & radius dari AuthProvider (datetime_session)
+  // Fallback ke koordinat default jika session belum tersedia
+  double get _officeLatitude {
+    final auth = context.read<AuthProvider>();
+    return auth.officeLatitude;
+  }
+
+  double get _officeLongitude {
+    final auth = context.read<AuthProvider>();
+    return auth.officeLongitude;
+  }
+
+  double get _allowedRadius {
+    final auth = context.read<AuthProvider>();
+    return auth.officeRadius.toDouble();
+  }
 
   bool get _isInRange {
     if (_currentPosition == null) return false;
@@ -59,10 +71,12 @@ class _CheckInScreenState extends State<CheckInScreen> {
     _startClock();
     _initLocation();
 
-    // Refresh status hari ini
+    // Refresh status hari ini + inject session untuk validasi radius
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final auth = context.read<AuthProvider>();
       if (auth.status == AuthStatus.authenticated) {
+        // Inject datetime_session ke AttendanceProvider untuk validasi radius
+        context.read<AttendanceProvider>().setDatetimeSession(auth.datetimeSession);
         context.read<AttendanceProvider>().fetchAttendances(
               nik: auth.userNik,
               compCode: auth.compCode,
@@ -383,11 +397,11 @@ class _CheckInScreenState extends State<CheckInScreen> {
                             'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                         userAgentPackageName: 'com.example.attendance_app',
                       ),
-                      // Office radius circle
+                      // Office radius circle (dari datetime_session)
                       CircleLayer(
                         circles: [
                           CircleMarker(
-                            point: const LatLng(
+                            point: LatLng(
                               _officeLatitude,
                               _officeLongitude,
                             ),
@@ -401,9 +415,9 @@ class _CheckInScreenState extends State<CheckInScreen> {
                       ),
                       MarkerLayer(
                         markers: [
-                          // Office marker
+                          // Office marker (dari datetime_session)
                           Marker(
-                            point: const LatLng(
+                            point: LatLng(
                               _officeLatitude,
                               _officeLongitude,
                             ),

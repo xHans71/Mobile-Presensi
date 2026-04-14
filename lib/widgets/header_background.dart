@@ -1,17 +1,58 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 
 class HeaderBackground extends StatelessWidget {
   final String bgColorId;
   final String bgPatternId;
+  /// Path ke file gambar lokal (dari galeri, tersimpan di internal storage).
+  /// Jika diisi dan file ada, gambar ini akan ditampilkan sebagai background
+  /// menggantikan gradient & pola.
+  final String? imagePath;
 
   const HeaderBackground({
     super.key,
     required this.bgColorId,
     required this.bgPatternId,
+    this.imagePath,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Jika ada custom image dan file-nya memang ada, tampilkan sebagai background
+    if (imagePath != null && imagePath!.isNotEmpty) {
+      final imageFile = File(imagePath!);
+      if (imageFile.existsSync()) {
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.file(
+              imageFile,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => _buildGradientBackground(),
+            ),
+            // Overlay gelap agar teks tetap terbaca
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withOpacity(0.35),
+                    Colors.black.withOpacity(0.55),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      }
+    }
+
+    // Default: gradient + pola
+    return _buildGradientBackground();
+  }
+
+  Widget _buildGradientBackground() {
     return Stack(
       children: [
         _buildColor(bgColorId),
@@ -24,6 +65,7 @@ class HeaderBackground extends StatelessWidget {
       ],
     );
   }
+
 
   Widget _buildColor(String id) {
     List<Color> colors;

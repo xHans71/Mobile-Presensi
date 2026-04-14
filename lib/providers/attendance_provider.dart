@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/api_response.dart';
 import '../models/attendance_model.dart';
@@ -17,6 +18,12 @@ class AttendanceProvider extends ChangeNotifier {
   DateTimeSession? get datetimeSession => _datetimeSession;
   bool get isLoading => _isLoading;
   String get errorMessage => _errorMessage;
+
+  /// Inject datetime session dari luar (biasanya dari AuthProvider)
+  void setDatetimeSession(DateTimeSession? session) {
+    _datetimeSession = session;
+    notifyListeners();
+  }
 
   List<AttendanceModel> filterByDate(DateTime start, DateTime end) {
     return _attendances.where((a) {
@@ -73,6 +80,49 @@ class AttendanceProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Hitung jarak antara dua titik koordinat (dalam meter) menggunakan Haversine Formula
+  static double _calculateDistance(
+      double lat1, double lon1, double lat2, double lon2) {
+    const double earthRadius = 6371000; // meter
+    final double dLat = _toRad(lat2 - lat1);
+    final double dLon = _toRad(lon2 - lon1);
+    final double a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(_toRad(lat1)) *
+            cos(_toRad(lat2)) *
+            sin(dLon / 2) *
+            sin(dLon / 2);
+    final double c = 2 * atan2(sqrt(a), sqrt(1 - a));
+    return earthRadius * c;
+  }
+
+  static double _toRad(double deg) => deg * (pi / 180);
+
+  /// Validasi apakah posisi user berada dalam radius yang diizinkan session.
+  /// Return null jika lolos, return pesan error jika gagal.
+  String? _validateRadius(double userLat, double userLng) {
+    if (_datetimeSession == null) return null; // Tidak ada session → lewati
+
+    final sessionLat = double.tryParse(_datetimeSession!.latitude);
+    final sessionLng = double.tryParse(_datetimeSession!.longitude);
+    final sessionRadius = double.tryParse(_datetimeSession!.radius);
+
+    // Jika salah satu tidak valid, skip validasi
+    if (sessionLat == null || sessionLng == null || sessionRadius == null) {
+      return null;
+    }
+
+    final double distance =
+        _calculateDistance(userLat, userLng, sessionLat, sessionLng);
+
+    if (distance > sessionRadius) {
+      final distanceText = distance.toStringAsFixed(0);
+      final radiusText = sessionRadius.toStringAsFixed(0);
+      return 'Anda berada di luar area kerja.\nJarak: ${distanceText}m | Radius izin: ${radiusText}m';
+    }
+
+    return null; // Dalam radius → lolos
+  }
+
   Future<bool> checkIn({
     required String nik,
     required String compCode,
@@ -85,6 +135,15 @@ class AttendanceProvider extends ChangeNotifier {
     _errorMessage = '';
     notifyListeners();
 
+    // Validasi radius dari datetime_session
+    final radiusError = _validateRadius(lat, lng);
+    if (radiusError != null) {
+      _isLoading = false;
+      _errorMessage = radiusError;
+      notifyListeners();
+      return false;
+    }
+
     final result = await AttendanceService.submitAttendance(
       nik: nik,
       compCode: compCode,
@@ -92,15 +151,12 @@ class AttendanceProvider extends ChangeNotifier {
       lat: lat,
       lng: lng,
       lokasi: locationName,
-      device: "Mobile App", // Bisa didapatkan dari PackageInfo/DeviceInfo
+      device: "Mobile App",
       foto: image,
     );
 
     _isLoading = false;
     if (result.success) {
-      // Refresh data setelah berhasil
-      // fetchAttendances(nik: nik, compCode: compCode, token: token);
-      // Note: better fetch externally or pass token here
       notifyListeners();
       return true;
     } else {
@@ -121,6 +177,15 @@ class AttendanceProvider extends ChangeNotifier {
     _isLoading = true;
     _errorMessage = '';
     notifyListeners();
+
+    // Validasi radius dari datetime_session
+    final radiusError = _validateRadius(lat, lng);
+    if (radiusError != null) {
+      _isLoading = false;
+      _errorMessage = radiusError;
+      notifyListeners();
+      return false;
+    }
 
     final result = await AttendanceService.submitAttendance(
       nik: nik,
