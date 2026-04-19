@@ -8,9 +8,12 @@ import '../models/attendance_model.dart';
 import '../providers/theme_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/attendance_provider.dart';
+import '../providers/attendance_history_provider.dart';
+import '../providers/attendance_chart_provider.dart';
 import '../providers/home_custom_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/header_background.dart';
+import '../widgets/attendance_chart_widget.dart';
 
 class HomeScreen extends StatefulWidget {
   final void Function(int)? onNavigateToTab;
@@ -23,23 +26,82 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   Timer? _timer;
+  int _chartYear = DateTime.now().year;
+  HomeDisplayMode? _lastMode;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final auth = context.read<AuthProvider>();
-      context.read<AttendanceProvider>().fetchAttendances(
-            nik: auth.userNik,
-            compCode: auth.compCode,
-            token: auth.authToken,
-          );
+      _fetchData();
     });
 
     // Start timer once to update UI every minute
     _timer = Timer.periodic(const Duration(minutes: 1), (timer) {
       if (mounted) setState(() {});
     });
+  }
+
+  void _fetchData() {
+    final auth = context.read<AuthProvider>();
+    context.read<AttendanceProvider>().fetchAttendances(
+          nik: auth.userNik,
+          compCode: auth.compCode,
+          token: auth.authToken,
+        );
+
+    // Fetch grafik jika mode grafik aktif
+    final custom = context.read<HomeCustomProvider>();
+    if (custom.showGrafik) {
+      _fetchChartData();
+    }
+  }
+
+  void _fetchChartData() {
+    final auth = context.read<AuthProvider>();
+    final dt = auth.datetimeSession;
+
+    // Bar chart — tahunan
+    context.read<AttendanceChartProvider>().fetchYearlyData(
+          nik: auth.userNik,
+          compCode: auth.compCode,
+          year: _chartYear,
+        );
+
+    // Pie chart — ambil dari AttendanceHistoryProvider (periode saat ini)
+    final histProv = context.read<AttendanceHistoryProvider>();
+    if (histProv.attendances.isEmpty) {
+      // Fetch history kalau belum ada
+      context.read<AttendanceHistoryProvider>().fetchHistory(
+            nik: auth.userNik,
+            compCode: auth.compCode,
+            periode: (dt != null && dt.periode.isNotEmpty)
+                ? dt.periode
+                : DateFormat('yyyy').format(DateTime.now()),
+            startDate: (dt != null && dt.startDate.isNotEmpty)
+                ? dt.startDate
+                : DateFormat('dd-MM-yyyy').format(
+                    DateTime(DateTime.now().year, DateTime.now().month, 1)),
+            endDate: (dt != null && dt.endDate.isNotEmpty)
+                ? dt.endDate
+                : DateFormat('dd-MM-yyyy').format(DateTime.now()),
+          );
+    }
+
+    // Sync pie chart data dari history provider
+    _syncPieData();
+  }
+
+  void _syncPieData() {
+    final histProv = context.read<AttendanceHistoryProvider>();
+    context.read<AttendanceChartProvider>().updatePeriodData(
+          hadir: int.tryParse(histProv.jmlHadir) ?? 0,
+          terlambat: 0, // history tidak pisah terlambat, hitung manual
+          sakitIzin: int.tryParse(histProv.jmlSakitIzin) ?? 0,
+          cuti: int.tryParse(histProv.jmlCuti) ?? 0,
+          dinas: int.tryParse(histProv.jmlDinas) ?? 0,
+          mangkir: int.tryParse(histProv.jmlMangkir) ?? 0,
+        );
   }
 
   @override
@@ -91,6 +153,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final auth = context.watch<AuthProvider>();
     final attendance = context.watch<AttendanceProvider>();
     final custom = context.watch<HomeCustomProvider>();
+
+    // Trigger fetch jika pindah ke mode grafik
+    if (custom.showGrafik && _lastMode != HomeDisplayMode.grafik) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _fetchChartData();
+      });
+    }
+    _lastMode = custom.displayMode;
+
     final now = DateTime.now();
 
     final rawIn = attendance.todayAttendance?.checkIn;
@@ -199,57 +270,81 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 const SizedBox(height: 24),
 
-                // Recent attendance
+                // ── Section Header: Riwayat / Grafik ─────────────────
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Riwayat Terbaru',
+                      custom.showGrafik
+                          ? 'Grafik Kehadiran'
+                          : 'Riwayat Terbaru',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: isDark ? AppTheme.darkText : AppTheme.lightText,
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => widget.onNavigateToTab?.call(1),
-                      child: Text(
-                        'Lihat semua',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Theme.of(context).primaryColor,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
+                    if (custom.showRiwayat)
+                      TextButton(
+                        onPressed: () => widget.onNavigateToTab?.call(1),
+                        child: Text(
+                          'Lihat semua',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ).animate(delay: 150.ms).fadeIn(),
 
                 const SizedBox(height: 8),
 
-                if (attendance.isLoading)
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(32),
-                      child: CircularProgressIndicator(),
-                    ),
-                  )
-                else
-                  ...attendance.attendances
-                      .take(5)
-                      .toList()
-                      .asMap()
-                      .entries
-                      .map(
-                        (entry) => _AttendanceItem(
-                          attendance: entry.value,
-                        )
-                            .animate(
-                                delay: Duration(
-                                    milliseconds: 200 + entry.key * 80))
-                            .slideX(begin: 0.2)
-                            .fadeIn(),
+                // ── Konten section bawah ──────────────────────────────
+                if (custom.showRiwayat) ...[
+                  if (attendance.isLoading)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(32),
+                        child: CircularProgressIndicator(),
                       ),
+                    )
+                  else
+                    ...attendance.attendances
+                        .take(5)
+                        .toList()
+                        .asMap()
+                        .entries
+                        .map(
+                          (entry) => _AttendanceItem(
+                            attendance: entry.value,
+                          )
+                              .animate(
+                                  delay: Duration(
+                                      milliseconds: 200 + entry.key * 80))
+                              .slideX(begin: 0.2)
+                              .fadeIn(),
+                        ),
+                ] else ...[
+                  // ── GRAFIK SECTION ────────────────────────────────
+                  _GrafikSection(
+                    isDark: isDark,
+                    chartYear: _chartYear,
+                    onYearChanged: (y) {
+                      setState(() => _chartYear = y);
+                      final auth = context.read<AuthProvider>();
+                      context.read<AttendanceChartProvider>().fetchYearlyData(
+                            nik: auth.userNik,
+                            compCode: auth.compCode,
+                            year: y,
+                          );
+                    },
+                    onSyncPie: _syncPieData,
+                  ).animate(delay: 150.ms).fadeIn(),
+                ],
+
+                const SizedBox(height: 32),
               ]),
             ),
           ),
@@ -264,6 +359,258 @@ class _HomeScreenState extends State<HomeScreen> {
     if (hour < 15) return 'Siang';
     if (hour < 18) return 'Sore';
     return 'Malam';
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GRAFIK SECTION WIDGET
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _GrafikSection extends StatelessWidget {
+  final bool isDark;
+  final int chartYear;
+  final void Function(int) onYearChanged;
+  final VoidCallback onSyncPie;
+
+  const _GrafikSection({
+    required this.isDark,
+    required this.chartYear,
+    required this.onYearChanged,
+    required this.onSyncPie,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final chartProv = context.watch<AttendanceChartProvider>();
+    final histProv = context.watch<AttendanceHistoryProvider>();
+    final auth = context.read<AuthProvider>();
+    final dt = auth.datetimeSession;
+
+    // Sync pie data setiap kali histProv berubah
+    if (!histProv.isLoading && chartProv.periodData == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => onSyncPie());
+    }
+
+    final periodeLabel =
+        (dt != null && dt.startDate.isNotEmpty && dt.endDate.isNotEmpty)
+            ? '${dt.startDate} – ${dt.endDate}'
+            : 'Bulan ini';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ── BAR CHART ────────────────────────────────────────────
+        _ChartCard(
+          isDark: isDark,
+          title: 'Kehadiran $chartYear',
+          subtitle: 'Tap bar untuk detail bulan',
+          trailing: _YearSelector(
+            year: chartYear,
+            onChanged: onYearChanged,
+            isDark: isDark,
+          ),
+          isLoading: chartProv.isLoadingBar,
+          errorMessage: chartProv.barError,
+          child: chartProv.isLoadingBar
+              ? const SizedBox.shrink()
+              : AttendanceBarChart(
+                  data: chartProv.monthlyData,
+                  year: chartYear,
+                  isDark: isDark,
+                ),
+        ),
+
+        const SizedBox(height: 16),
+
+        // ── PIE CHART ────────────────────────────────────────────
+        _ChartCard(
+          isDark: isDark,
+          title: 'Distribusi Periode',
+          subtitle: periodeLabel,
+          isLoading: histProv.isLoading,
+          errorMessage: histProv.errorMessage,
+          child: (chartProv.periodData == null || histProv.isLoading)
+              ? const SizedBox.shrink()
+              : AttendancePieChart(
+                  data: PeriodChartData(
+                    hadir: int.tryParse(histProv.jmlHadir) ?? 0,
+                    terlambat: chartProv.periodData?.terlambat ?? 0,
+                    sakitIzin: int.tryParse(histProv.jmlSakitIzin) ?? 0,
+                    cuti: int.tryParse(histProv.jmlCuti) ?? 0,
+                    dinas: int.tryParse(histProv.jmlDinas) ?? 0,
+                    mangkir: int.tryParse(histProv.jmlMangkir) ?? 0,
+                  ),
+                  isDark: isDark,
+                  periodeLabel: periodeLabel,
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CHART CARD WRAPPER
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _ChartCard extends StatelessWidget {
+  final bool isDark;
+  final String title;
+  final String subtitle;
+  final Widget child;
+  final bool isLoading;
+  final String errorMessage;
+  final Widget? trailing;
+
+  const _ChartCard({
+    required this.isDark,
+    required this.title,
+    required this.subtitle,
+    required this.child,
+    this.isLoading = false,
+    this.errorMessage = '',
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AppTheme.darkCard : AppTheme.lightCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? AppTheme.darkBorder : AppTheme.lightBorder,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: isDark ? AppTheme.darkText : AppTheme.lightText,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        color: isDark
+                            ? AppTheme.darkTextSecondary
+                            : AppTheme.lightTextSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (trailing != null) trailing!,
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Content
+          if (isLoading)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else if (errorMessage.isNotEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: Text(
+                  errorMessage,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12,
+                    color: AppTheme.danger,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            )
+          else
+            child,
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// YEAR SELECTOR
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _YearSelector extends StatelessWidget {
+  final int year;
+  final void Function(int) onChanged;
+  final bool isDark;
+
+  const _YearSelector({
+    required this.year,
+    required this.onChanged,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final currentYear = DateTime.now().year;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Prev year
+        GestureDetector(
+          onTap: year > currentYear - 5 ? () => onChanged(year - 1) : null,
+          child: Icon(
+            Icons.chevron_left_rounded,
+            size: 20,
+            color: year > currentYear - 5
+                ? (isDark ? AppTheme.darkText : AppTheme.lightText)
+                : (isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            year.toString(),
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: isDark ? AppTheme.darkText : AppTheme.lightText,
+            ),
+          ),
+        ),
+        // Next year
+        GestureDetector(
+          onTap: year < currentYear ? () => onChanged(year + 1) : null,
+          child: Icon(
+            Icons.chevron_right_rounded,
+            size: 20,
+            color: year < currentYear
+                ? (isDark ? AppTheme.darkText : AppTheme.lightText)
+                : (isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+          ),
+        ),
+      ],
+    );
   }
 }
 

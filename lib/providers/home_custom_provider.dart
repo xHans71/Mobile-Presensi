@@ -4,21 +4,33 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// Mode tampilan section bawah Home Screen
+enum HomeDisplayMode {
+  riwayat, // Tampilkan daftar riwayat absensi (default)
+  grafik, // Tampilkan grafik bar (tahunan) + pie chart (periode)
+}
+
 class HomeCustomProvider extends ChangeNotifier {
   static const String _keyBgColor = 'home_bg_color';
   static const String _keyBgPattern = 'home_bg_pattern';
   static const String _keyHomeImagePath = 'home_bg_image_path';
   static const String _keyProfileImagePath = 'profile_bg_image_path';
+  static const String _keyDisplayMode = 'home_display_mode';
 
   String _bgColor = 'gradient_blue';
   String _bgPattern = 'none';
   String? _homeImagePath;
   String? _profileImagePath;
+  HomeDisplayMode _displayMode = HomeDisplayMode.riwayat;
 
   String get bgColor => _bgColor;
   String get bgPattern => _bgPattern;
   String? get homeImagePath => _homeImagePath;
   String? get profileImagePath => _profileImagePath;
+  HomeDisplayMode get displayMode => _displayMode;
+
+  bool get showGrafik => _displayMode == HomeDisplayMode.grafik;
+  bool get showRiwayat => _displayMode == HomeDisplayMode.riwayat;
 
   HomeCustomProvider() {
     _loadPreferences();
@@ -39,6 +51,10 @@ class HomeCustomProvider extends ChangeNotifier {
       _profileImagePath = profilePath;
     }
 
+    final modeStr = prefs.getString(_keyDisplayMode) ?? 'riwayat';
+    _displayMode =
+        modeStr == 'grafik' ? HomeDisplayMode.grafik : HomeDisplayMode.riwayat;
+
     notifyListeners();
   }
 
@@ -53,6 +69,16 @@ class HomeCustomProvider extends ChangeNotifier {
     _bgPattern = pattern;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyBgPattern, pattern);
+    notifyListeners();
+  }
+
+  Future<void> setDisplayMode(HomeDisplayMode mode) async {
+    _displayMode = mode;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _keyDisplayMode,
+      mode == HomeDisplayMode.grafik ? 'grafik' : 'riwayat',
+    );
     notifyListeners();
   }
 

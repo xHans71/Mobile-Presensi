@@ -6,11 +6,14 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/theme_provider.dart';
+import 'providers/attendance_chart_provider.dart';
 import 'providers/notification_provider.dart';
 import 'providers/attendance_provider.dart';
 import 'providers/attendance_history_provider.dart';
 import 'providers/home_custom_provider.dart';
-import 'providers/profile_provider.dart';
+import 'data/../providers/profile_provider.dart';
+import 'providers/overtime_provider.dart';
+import 'screens/overtime_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_screen.dart';
 import 'screens/settings_screen.dart';
@@ -60,9 +63,11 @@ class AbsensiApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => AttendanceProvider()),
         ChangeNotifierProvider(create: (_) => AttendanceHistoryProvider()),
+        ChangeNotifierProvider(create: (_) => AttendanceChartProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => HomeCustomProvider()),
         ChangeNotifierProvider(create: (_) => ProfileProvider()),
+        ChangeNotifierProvider(create: (_) => OvertimeProvider()),
       ],
       child: Consumer3<ThemeProvider, AuthProvider, HomeCustomProvider>(
         builder: (context, theme, auth, custom, _) {
@@ -80,6 +85,7 @@ class AbsensiApp extends StatelessWidget {
               '/login': (_) => const LoginScreen(),
               '/home': (_) => const MainScreen(),
               '/settings': (_) => const SettingsScreen(),
+              '/overtime': (_) => const OvertimeScreen(),
             },
           );
         },

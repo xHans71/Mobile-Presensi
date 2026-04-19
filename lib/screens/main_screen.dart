@@ -6,8 +6,10 @@ import '../providers/theme_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/attendance_provider.dart';
 import '../providers/attendance_history_provider.dart';
+import '../providers/overtime_provider.dart';
 import '../theme/app_theme.dart';
 import 'home_screen.dart';
+import 'overtime_screen.dart';
 import 'attendance_list_screen.dart';
 import 'check_in_screen.dart';
 import 'profile_screen.dart';
@@ -27,6 +29,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<OvertimeProvider>().loadRecords();
+    });
   }
 
   @override

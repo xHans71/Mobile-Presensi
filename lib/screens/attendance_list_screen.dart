@@ -122,7 +122,10 @@ class _AttendanceListScreenState extends State<AttendanceListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Daftar Absensi'),
+        title: GestureDetector(
+          onLongPress: () => Navigator.pushNamed(context, '/overtime'),
+          child: const Text('Daftar Absensi'),
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.tune_rounded),

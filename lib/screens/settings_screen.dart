@@ -56,6 +56,27 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         children: [
+          // ── TAMPILAN HOME ─────────────────────────────────────────────
+          _buildSectionHeader(context, 'Tampilan Beranda', Icons.home_outlined),
+          const SizedBox(height: 12),
+          _buildSettingsCard(context, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              child: Text(
+                'Konten Bawah',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).hintColor,
+                ),
+              ),
+            ),
+            _HomeDisplayModePicker(custom: custom, isDark: isDark),
+            const SizedBox(height: 8),
+          ]).animate().slideY(begin: 0.2).fadeIn(),
+
+          const SizedBox(height: 24),
+
           // ─── SECTION: Tampilan & Tema ────────────────────────────────────
           _buildSectionHeader(
               context, 'Tampilan & Tema', Icons.palette_outlined),
@@ -76,6 +97,43 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const Divider(height: 1, indent: 55),
+              ListTile(
+                leading: const Icon(Icons.dashboard_customize_rounded,
+                    color: AppTheme.accent),
+                title: Text('Tampilan Beranda',
+                    style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w600)),
+                subtitle: Text(
+                  custom.displayMode == HomeDisplayMode.riwayat
+                      ? 'Menampilkan riwayat terbaru'
+                      : 'Menampilkan grafik statistik',
+                  style: GoogleFonts.plusJakartaSans(fontSize: 12),
+                ),
+                trailing: DropdownButton<HomeDisplayMode>(
+                  value: custom.displayMode,
+                  underline: const SizedBox(),
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                  dropdownColor: isDark ? AppTheme.darkCard : AppTheme.lightCard,
+                  borderRadius: BorderRadius.circular(12),
+                  items: [
+                    DropdownMenuItem(
+                      value: HomeDisplayMode.riwayat,
+                      child: Text('Riwayat',
+                          style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                    ),
+                    DropdownMenuItem(
+                      value: HomeDisplayMode.grafik,
+                      child: Text('Grafik',
+                          style: GoogleFonts.plusJakartaSans(fontSize: 14)),
+                    ),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) custom.setDisplayMode(val);
+                  },
+                ),
+              ),
+              const Divider(height: 1, indent: 55),
+
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 child: Text('Warna Aksen (Global)',
@@ -185,8 +243,7 @@ class SettingsScreen extends StatelessWidget {
                             context: context,
                             initialHour: notif.checkInHour,
                             initialMinute: notif.checkInMinute,
-                            onTimePicked: (h, m) =>
-                                notif.setCheckInTime(h, m),
+                            onTimePicked: (h, m) => notif.setCheckInTime(h, m),
                           )
                       : null,
                   child: Text(
@@ -218,8 +275,7 @@ class SettingsScreen extends StatelessWidget {
                             context: context,
                             initialHour: notif.checkOutHour,
                             initialMinute: notif.checkOutMinute,
-                            onTimePicked: (h, m) =>
-                                notif.setCheckOutTime(h, m),
+                            onTimePicked: (h, m) => notif.setCheckOutTime(h, m),
                           )
                       : null,
                   child: Text(
@@ -321,8 +377,7 @@ class SettingsScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListTile(
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(10),
         child: imagePath != null && File(imagePath).existsSync()
@@ -332,10 +387,8 @@ class SettingsScreen extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .primary
-                      .withOpacity(0.12),
+                  color:
+                      Theme.of(context).colorScheme.primary.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(icon,
@@ -574,6 +627,143 @@ class SettingsScreen extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HOME DISPLAY MODE PICKER
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _HomeDisplayModePicker extends StatelessWidget {
+  final HomeCustomProvider custom;
+  final bool isDark;
+
+  const _HomeDisplayModePicker({
+    required this.custom,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          _ModeOption(
+            icon: Icons.list_alt_rounded,
+            label: 'Riwayat',
+            subtitle: 'Daftar absensi terbaru',
+            isSelected: custom.showRiwayat,
+            isDark: isDark,
+            onTap: () => custom.setDisplayMode(HomeDisplayMode.riwayat),
+          ),
+          const SizedBox(width: 12),
+          _ModeOption(
+            icon: Icons.bar_chart_rounded,
+            label: 'Grafik',
+            subtitle: 'Bar & Pie chart',
+            isSelected: custom.showGrafik,
+            isDark: isDark,
+            onTap: () => custom.setDisplayMode(HomeDisplayMode.grafik),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeOption extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String subtitle;
+  final bool isSelected;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  const _ModeOption({
+    required this.icon,
+    required this.label,
+    required this.subtitle,
+    required this.isSelected,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? primary.withOpacity(0.08)
+                : (isDark ? AppTheme.darkBg : AppTheme.lightBg),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected
+                  ? primary
+                  : (isDark ? AppTheme.darkBorder : AppTheme.lightBorder),
+              width: isSelected ? 1.5 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    icon,
+                    size: 20,
+                    color: isSelected
+                        ? primary
+                        : (isDark
+                            ? AppTheme.darkTextSecondary
+                            : AppTheme.lightTextSecondary),
+                  ),
+                  const Spacer(),
+                  if (isSelected)
+                    Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.check,
+                          size: 10, color: Colors.white),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected
+                      ? primary
+                      : (isDark ? AppTheme.darkText : AppTheme.lightText),
+                ),
+              ),
+              Text(
+                subtitle,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 10,
+                  color: isDark
+                      ? AppTheme.darkTextSecondary
+                      : AppTheme.lightTextSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
